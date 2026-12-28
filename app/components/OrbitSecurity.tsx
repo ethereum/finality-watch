@@ -370,9 +370,13 @@ export function OrbitSecurity({ finalitySeconds }: { finalitySeconds: number }) 
             Izar.
           </li>
           <li>
-            Ladislaus’s simulator uses the 6,144 core seats still in the EIP text, so its numbers
-            differ. The incentives below use the Ethlabs note’s scenarios, which reach a similar
-            core stake with fewer validators left.
+            Ladislaus’s simulator sets dates and a pace for consolidation instead of moving all
+            groups together. On the same balances, its code gives the same core today and almost the
+            same after all modelled merges.
+          </li>
+          <li>
+            The incentives below use the Ethlabs note’s scenarios. They leave fewer validators for
+            the same core stake, and the highest goes further than this slider.
           </li>
         </ul>
       </details>

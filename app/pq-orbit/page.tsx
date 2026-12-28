@@ -223,8 +223,13 @@ const TIMELINE = [
   },
   {
     date: "Dec 23",
-    text: "consensus-specs v1.7.2 is the first release with PQ Orbit in Izar. orb-devnet-1 will run it from genesis and has no launch date yet.",
-    href: "https://notes.ethereum.org/@ethpandaops/orb-devnet-1",
+    text: "consensus-specs v1.7.2 is the first release with PQ Orbit in Izar.",
+    href: "https://github.com/ethereum/consensus-specs/releases/tag/v1.7.2",
+  },
+  {
+    date: "Dec 28",
+    text: "orb-devnet-1 starts and runs PQ Orbit from genesis to collect data. On ACDT #109, Vitalik Buterin asks core developers to move the consensus layer first, and faster.",
+    href: "https://forkcast.org/calls/acdt/109/",
   },
 ];
 
@@ -243,6 +248,7 @@ const SOURCES = [
   { label: "detychey: pq-orbit on today’s validators", href: "https://detychey.tech/pqorbit/" },
   { label: "EIP-8530: Post-Quantum Consensus Signatures", href: "https://eips.ethereum.org/EIPS/eip-8530" },
   { label: "EIP-8561: Raise Maximum Effective Balance to 8192 ETH", href: "https://eips.ethereum.org/EIPS/eip-8561" },
+  { label: "EIP-8576: PQ Light Client Verification", href: "https://eips.ethereum.org/EIPS/eip-8576" },
   {
     label: "Ethlabs: The fastest path to pqai consensus (Ethereum Magicians)",
     href: "https://ethereum-magicians.org/t/the-fastest-path-to-pqai-consensus-pq-orbit/30718",
@@ -473,9 +479,14 @@ export default function PqOrbitPage() {
               change later, or registers a merge that takes effect at the fork.
             </li>
             <li>
+              What happens to validators that don’t register in time. On ACDT #109,
+              developers leaned against letting them register after the fork, and the
+              contract for new deposits may come later than Izar.
+            </li>
+            <li>
               When Izar ships. On ACDC #194, some aimed for the end of March 2027 and
-              others expected late April or early May. Until then the details of PQ
-              Orbit can still change.
+              others expected late April or early May. Since then there is a push to go
+              faster. Until the fork, the details of PQ Orbit can still change.
             </li>
           </ul>
         </div>

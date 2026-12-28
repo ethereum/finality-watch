@@ -1,7 +1,7 @@
 // PQ Orbit (EIP-8558) as specified in the consensus-specs for Izar.
 // Values are provisional and change often; update PQ_ORBIT_AS_OF with them.
-export const PQ_ORBIT_AS_OF = "2026-12-24";
-export const PQ_ORBIT_SPEC_COMMIT = "f6c5571616b2e22b1975a7da6757a026f909c49b";
+export const PQ_ORBIT_AS_OF = "2026-12-28";
+export const PQ_ORBIT_SPEC_COMMIT = "6d0669e6a6c7a5b985a95e518f4e991a412422cd";
 export const PQ_ORBIT_SPEC_URL = `https://github.com/ethereum/consensus-specs/tree/${PQ_ORBIT_SPEC_COMMIT}/specs/izar`;
 
 export const CORE_SIZE = 7_168;
