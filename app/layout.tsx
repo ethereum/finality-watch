@@ -57,7 +57,8 @@ export async function generateMetadata(): Promise<Metadata> {
     ],
     openGraph: {
       type: "website",
-      url: "/",
+      // The path of whichever page inherits this card.
+      url: "./",
       siteName: "finality.watch",
       title: "Ethereum finality explorer",
       description:

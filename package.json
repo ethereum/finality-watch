@@ -12,6 +12,7 @@
     "build": "next build --webpack",
     "start": "next start",
     "snapshot:network": "node --env-file-if-exists=.env.local scripts/update-network-snapshot.mjs",
+    "snapshot:core": "node --experimental-strip-types scripts/update-core-snapshot.mjs",
     "test": "npm run build && node --test tests/*.test.mjs",
     "typecheck": "tsc --noEmit",
     "lint": "eslint . --ignore-pattern .next"

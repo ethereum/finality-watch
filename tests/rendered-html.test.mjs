@@ -82,7 +82,7 @@ after(async () => {
   ]);
 });
 
-async function render(pathname = "/", requestHeaders = {}) {
+async function render(pathname, requestHeaders = {}) {
   return fetch(`${serverOrigin}${pathname}`, {
     headers: {
       accept: "text/html",
@@ -95,7 +95,7 @@ async function render(pathname = "/", requestHeaders = {}) {
 }
 
 test("server-renders the consolidation explorer", async () => {
-  const response = await render();
+  const response = await render("/bls-dc");
   assert.equal(response.status, 200);
   assert.match(response.headers.get("content-type") ?? "", /^text\/html\b/i);
 
@@ -114,7 +114,7 @@ test("server-renders the consolidation explorer", async () => {
     assert.ok(fragmentTargets.has(fragment), `Missing target for #${fragment}`);
   }
 
-  assert.match(html, /<title>finality\.watch — Ethereum finality explorer<\/title>/i);
+  assert.match(html, /<title>BLS DC · finality\.watch<\/title>/);
   assert.match(
     html,
     /<meta name="robots" content="noindex, nofollow"\s*\/?>/i,
@@ -417,7 +417,7 @@ test("removes the disposable starter and uses product metadata", async () => {
     updater,
     snapshotText,
   ] = await Promise.all([
-    readFile(new URL("../app/page.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../app/components/FinalityExplorer.tsx", import.meta.url), "utf8"),
     readFile(new URL("../app/layout.tsx", import.meta.url), "utf8"),
     readFile(new URL("../package.json", import.meta.url), "utf8"),
     readFile(new URL("../app/components/DcPipeline.tsx", import.meta.url), "utf8"),
@@ -639,8 +639,110 @@ test("removes the disposable starter and uses product metadata", async () => {
   );
 });
 
+test("server-renders the PQ Orbit explainer behind its own page tab", async () => {
+  const response = await render("/pq-orbit");
+  assert.equal(response.status, 200);
+  const html = await response.text();
+  const { steps, today } = JSON.parse(
+    await readFile(new URL("../app/data/core-snapshot.json", import.meta.url), "utf8"),
+  );
+  const millions = (eth) => `${(eth / 1e6).toFixed(1)}M ETH`;
+
+  assert.match(html, /<title>PQ Orbit · finality\.watch<\/title>/);
+  assert.match(html, /<meta property="og:url" content="https:\/\/finality\.watch\/pq-orbit"\/>/);
+  assert.match(
+    html,
+    /<meta property="og:image" content="https:\/\/finality\.watch\/og-pq-orbit\.png"\/>/,
+  );
+  await access(new URL("../public/og-pq-orbit.png", import.meta.url));
+  assert.match(html, /<a aria-current="page" href="\/pq-orbit">PQ Orbit<\/a>/);
+  assert.match(html, /<a href="#how-it-works">How it works<\/a>/);
+  assert.match(html, /EIP-8558/);
+  // 7,168 core + 1,024 orbit attesters; 256 per slot × 2,264 bytes ≈ 0.58 MB.
+  assert.match(html, /<dd>8,192<\/dd><small>7,168<!-- --> core \+ <!-- -->1,024<!-- --> orbit/);
+  assert.match(html, /<dd>256<\/dd><small>≈<!-- -->0\.58 MB/);
+
+  // What it does comes before why a cap is needed; explanations start closed.
+  const order = ["how-it-works", "why", "finality", "rewards", "tradeoffs", "status"].map(
+    (id) => html.indexOf(`id="${id}"`),
+  );
+  assert.ok(order[0] > 0);
+  assert.deepEqual(order, [...order].sort((a, b) => a - b));
+  assert.match(html, /<details class="orbit-detail"><summary>Why don’t orbit votes count toward finality\?/);
+  assert.doesNotMatch(html, /<details[^>]*\sopen/);
+
+  // The slider starts at today's balances. Gasper is unchanged, so finality
+  // matches the explorer's coupled baseline; a third of the core is slashable.
+  const panel = html.slice(html.indexOf('class="orbit-security"'));
+  assert.match(panel, /<input[^>]*id="orbit-consolidation"[^>]*>/);
+  assert.match(panel, /Expected finality<\/dt>[\s\S]*?16m 6s/);
+  assert.ok(panel.includes(`Stake behind finality</dt><dd>${millions(steps[0].coreEth)}</dd>`));
+  assert.ok(
+    panel.includes(
+      `Slashable if finality reverts</dt><dd>≈<!-- -->${millions(steps[0].coreEth / 3)}</dd>`,
+    ),
+  );
+  assert.ok(
+    panel.includes(
+      `Allocators to pass ⅓ of votes</dt><dd>${steps[0].allocators.stall}</dd><small>${today.allocators.stall}<!-- --> today`,
+    ),
+  );
+  assert.match(panel, /href="https:\/\/ladidan\.github\.io\/pq-orbit-diversity-sim\/"/);
+  // CC BY 4.0 asks for the credit and a link to the licence.
+  assert.match(panel, /Stakalytics \(pintail\.xyz\/staking\)/);
+  assert.match(panel, /href="https:\/\/creativecommons\.org\/licenses\/by\/4\.0\/"/);
+
+  // Low scenario: 223k validators outside the core wait 223,000 / 1,024 epochs
+  // ≈ 23 h, paid ×218.
+  assert.match(html, /every <!-- -->23 h/);
+  assert.match(html, /×<!-- -->218/);
+});
+
+test("every page links to the others, including the ones under construction", async () => {
+  // In tab order.
+  const tabs = [
+    ["/pq-orbit", "PQ Orbit"],
+    ["/bls-dc", "BLS DC"],
+    ["/pq-gasper", "PQ Gasper"],
+    ["/pq-dc", "PQ DC"],
+  ];
+
+  for (const [path] of tabs) {
+    const response = await render(path);
+    assert.equal(response.status, 200, path);
+    const html = await response.text();
+    const links = tabs.map(([href, label]) => {
+      const current = href === path ? 'aria-current="page" ' : "";
+      return `<a ${current}href="${href}">${label}</a>`;
+    });
+    assert.ok(html.includes(links.join("")), `Tabs on ${path}`);
+    // Pages without a card of their own inherit the site's, but not its address.
+    assert.ok(
+      html.includes(`<meta property="og:url" content="https://finality.watch${path}"/>`),
+      `Shared link of ${path}`,
+    );
+    assert.equal(
+      html.includes("Under construction"),
+      path === "/pq-gasper" || path === "/pq-dc",
+      path,
+    );
+  }
+});
+
+test("opens on PQ Orbit and forwards old expert links to the explorer", async () => {
+  for (const [path, destination] of [
+    ["/", "/pq-orbit"],
+    ["/?view=expert&protocol=coupled", "/bls-dc?view=expert&protocol=coupled"],
+  ]) {
+    const response = await render(path);
+    // Temporary, so a later change of default also reaches returning visitors.
+    assert.equal(response.status, 307, path);
+    assert.equal(response.headers.get("location"), destination);
+  }
+});
+
 test("adds security headers to server-rendered responses", async () => {
-  const response = await render();
+  const response = await render("/pq-orbit");
 
   assert.match(
     response.headers.get("content-security-policy") ?? "",
@@ -656,7 +758,7 @@ test("adds security headers to server-rendered responses", async () => {
 });
 
 test("falls back to the canonical origin for unrecognized forwarded hosts", async () => {
-  const response = await render("/", {
+  const response = await render("/bls-dc", {
     "x-forwarded-host": "attacker.chatgpt.site",
   });
   const html = await response.text();

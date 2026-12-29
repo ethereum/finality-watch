@@ -9,12 +9,18 @@ import {
   SLOT_SECONDS,
   calculateRoundModel,
 } from "../app/lib/model.ts";
+import {
+  CORE_DOTS,
+  LIT_RADIUS,
+  OUTSIDE_DOTS,
+  WAITING_RADIUS,
+  drawOrbit,
+} from "../app/lib/orbit-dots.ts";
+import { CORE_SIZE, ORBIT_SIZE } from "../app/lib/pq-orbit.ts";
 import { PROPOSALS } from "../app/lib/proposals.ts";
 
 const WIDTH = 1734;
 const HEIGHT = 907;
-const outputUrl = new URL("../public/og-wip.png", import.meta.url);
-const outputPath = fileURLToPath(outputUrl);
 const networkSnapshotUrl = new URL(
   "../app/data/network-snapshot.json",
   import.meta.url,
@@ -142,7 +148,8 @@ const eipTrackerMarkup = eipLabels
   })
   .join("");
 
-const svg = `
+// Every page's image shares the brand, a headline ending in green, and a card.
+const frame = (headline, card) => `
 <svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="${HEIGHT}" viewBox="0 0 ${WIDTH} ${HEIGHT}">
   <defs>
     <style>
@@ -180,12 +187,18 @@ const svg = `
     </text>
   </g>
 
-  <text x="94" y="349" fill="#2e281e" font-size="98" font-weight="520" letter-spacing="-5.8">Ethereum</text>
-  <text x="94" y="445" fill="#2e281e" font-size="98" font-weight="520" letter-spacing="-5.8">finality</text>
-  <text x="94" y="541" fill="#2f6247" font-size="98" font-weight="520" letter-spacing="-5.8">explorer</text>
+  ${headline
+    .map(
+      (line, index) =>
+        `<text x="94" y="${349 + index * 96}" fill="${index === headline.length - 1 ? "#2f6247" : "#2e281e"}" font-size="98" font-weight="520" letter-spacing="-5.8">${line}</text>`,
+    )
+    .join("\n  ")}
 
   <rect x="648" y="58" width="1026" height="791" rx="26" fill="#fcf9f2" stroke="#d8cdba" stroke-width="1.5" filter="url(#card-shadow)" />
+  ${card}
+</svg>`;
 
+const explorerCard = `
   <text x="702" y="119" fill="#2e281e" font-size="30" font-weight="620" letter-spacing="-0.8">Round-time dashboard</text>
 
   <g transform="translate(1026 111)" fill="#5d5549" font-size="20" font-weight="520">
@@ -216,11 +229,46 @@ const svg = `
   <g transform="translate(702 754)">
     <text x="0" y="33" fill="#2f6247" font-size="24" font-weight="620">EIP tracker</text>
     ${eipTrackerMarkup}
+  </g>`;
+
+const drawn = drawOrbit(1);
+const dot = ({ x, y }, radius, fill) =>
+  `<circle cx="${x}" cy="${y}" r="${radius}" fill="${fill}" />`;
+const count = (value) => value.toLocaleString("en-US");
+const roles = [
+  ["Core", `${count(CORE_SIZE)} validators`, "vote every epoch", 13, "#2f6247"],
+  ["Orbit", `${count(ORBIT_SIZE)} validators`, "drawn every epoch", 13, "#925044"],
+  ["Everyone else", "waits, and still", "proposes blocks", 7, "#b7a88c"],
+];
+const orbitCard = `
+  <text x="702" y="119" fill="#2e281e" font-size="30" font-weight="620" letter-spacing="-0.8">Who votes each epoch</text>
+  <g transform="translate(676 142) scale(2.24)">
+    ${CORE_DOTS.map((position) => dot(position, LIT_RADIUS, "#2f6247")).join("")}
+    ${OUTSIDE_DOTS.map((position, index) =>
+      drawn.has(index)
+        ? dot(position, LIT_RADIUS, "#925044")
+        : dot(position, WAITING_RADIUS, "#cbbda3"),
+    ).join("")}
   </g>
-</svg>`;
+  ${roles
+    .map(
+      ([name, first, second, radius, fill], index) => `
+  <g transform="translate(1406 ${292 + index * 172})">
+    <circle cx="-24" cy="-11" r="${radius}" fill="${fill}" />
+    <text fill="#2e281e" font-size="34" font-weight="620" letter-spacing="-0.8">${name}</text>
+    <text y="40" fill="#5d5549" font-size="24">${first}</text>
+    <text y="72" fill="#5d5549" font-size="24">${second}</text>
+  </g>`,
+    )
+    .join("")}`;
 
-await sharp(Buffer.from(svg))
-  .png({ compressionLevel: 9, effort: 10 })
-  .toFile(outputPath);
-
-console.log(`Generated ${outputPath} (${WIDTH}×${HEIGHT})`);
+for (const [name, svg] of [
+  ["og-wip.png", frame(["Ethereum", "finality", "explorer"], explorerCard)],
+  ["og-pq-orbit.png", frame(["PQ Orbit", "explained"], orbitCard)],
+]) {
+  const outputPath = fileURLToPath(new URL(`../public/${name}`, import.meta.url));
+  await sharp(Buffer.from(svg))
+    .png({ compressionLevel: 9, effort: 10 })
+    .toFile(outputPath);
+  console.log(`Generated ${outputPath} (${WIDTH}×${HEIGHT})`);
+}

@@ -40,6 +40,19 @@ const SECURITY_HEADERS = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  async redirects() {
+    return [
+      // Expert-view links from when the explorer was the home page.
+      {
+        source: "/",
+        has: [{ type: "query", key: "view", value: "expert" }],
+        destination: "/bls-dc",
+        permanent: false,
+      },
+      // The page the site opens on. Temporary, so browsers do not cache it.
+      { source: "/", destination: "/pq-orbit", permanent: false },
+    ];
+  },
   async headers() {
     return [
       {

@@ -19,6 +19,11 @@ The controls make it possible to compare scenarios across:
 - networking improvements; and
 - different finality constructions.
 
+The site has one tab per consensus design. It opens on **PQ Orbit**
+(`/pq-orbit`), described below; the redirect in `next.config.ts` decides that.
+**BLS DC** (`/bls-dc`) is the explorer described here. **PQ Gasper**
+(`/pq-gasper`) and **PQ DC** (`/pq-dc`) are under construction.
+
 The calculations are deterministic and intentionally kept in the repository so
 that results can be inspected and challenged. The model lives in
 `app/lib/model.ts`, proposal definitions live in `app/lib/proposals.ts`, and
@@ -38,8 +43,8 @@ adversarial condition, or economic consideration.
 
 ## Expert view
 
-The **Expert** toggle (or `?view=expert&protocol=…`) replaces the single DC
-switch with four consensus protocols and models decoupled consensus slot by
+The **Expert** toggle (or `/bls-dc?view=expert&protocol=…`) replaces the single
+DC switch with four consensus protocols and models decoupled consensus slot by
 slot. The model lives in `app/lib/protocols.ts`: each expectation averages
 every block a transaction can land in over one period of the protocol's
 schedule. It is tested in `tests/protocols.test.mjs` against an independent
@@ -83,6 +88,37 @@ The timeline also shows the votes that arrive after finality is already seen:
 DC today's cohorts all vote from the round's opening view, so the rest of the
 round repeats the finality vote, and Rolling FFG collects a full round of lock
 votes. They change no expected value.
+
+## PQ Orbit
+
+The **PQ Orbit** tab (`/pq-orbit`) explains EIP-8558, the design in the Izar
+specs for moving the consensus layer to post-quantum signatures without
+aggregation: each epoch, a core of the largest validators and a rotating orbit of
+everyone else attest. Its parameters live in `app/lib/pq-orbit.ts`, pinned to a
+commit of those specs. They change almost daily, so update `PQ_ORBIT_AS_OF` and
+the commit together with any value.
+
+PQ Orbit keeps Gasper, so finality takes as long as the explorer's coupled
+baseline however far stake consolidates. The consolidation slider shows what does
+change: the stake behind finality, how much of it is slashable if finality is
+reverted, and how concentrated the votes are. `app/lib/core-model.ts` merges
+validators that share a withdrawal address, an operator and an allocator, all
+known, picks the core at each step, and counts who holds it. An allocator chooses
+operators that can vote independently, so the page presents its counts as
+concentration, not as control. `npm run snapshot:core` runs the model over every
+active validator and writes `app/data/core-snapshot.json`; run it again whenever
+the core size or the maximum balance changes.
+
+The view is based on Ladislaus's
+[core attester diversity simulator](https://github.com/ladidan/pq-orbit-diversity-sim),
+with its own implementation. Balances and labels are adapted from
+[Stakalytics (pintail.xyz/staking)](https://pintail.xyz/staking/treemap/),
+published under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); keep
+that credit wherever the data is shown.
+
+The incentives section uses the scenarios of the Ethlabs note on Ethereum
+Magicians instead. From them the page derives how often a validator outside the
+core attests, its pay multiplier and the yearly spread of its rewards.
 
 ## Feedback
 

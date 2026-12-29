@@ -16,16 +16,22 @@ import {
   formatDuration,
   type FinalityTiming,
   type RoundImprovementId,
-} from "./lib/model";
-import { DcPipeline } from "./components/DcPipeline";
-import { DcVotingPattern } from "./components/DcVotingPattern";
-import { ExpertTimingDiagram } from "./components/ExpertTimingDiagram";
+} from "../lib/model";
+import { DcPipeline } from "./DcPipeline";
+import { DcVotingPattern } from "./DcVotingPattern";
+import { ExpertTimingDiagram } from "./ExpertTimingDiagram";
+import {
+  ExternalArrow,
+  SiteFooter,
+  SiteHeader,
+  WipBanner,
+} from "./SiteChrome";
 import {
   FinalityTimeChart,
   protocolTimingAt,
   roundedSeconds,
-} from "./components/FinalityTimeChart";
-import { TransactionJourney } from "./components/TransactionJourney";
+} from "./FinalityTimeChart";
+import { TransactionJourney } from "./TransactionJourney";
 import {
   CONSENSUS_PROTOCOLS,
   PROTOCOL_BY_ID,
@@ -33,7 +39,7 @@ import {
   type ConsensusProtocol,
   type ConsensusProtocolId,
   type ProtocolTiming,
-} from "./lib/protocols";
+} from "../lib/protocols";
 import {
   DEFAULT_ROUND_IMPROVEMENTS,
   LOCAL_EIP_SNAPSHOT,
@@ -41,8 +47,8 @@ import {
   PROPOSAL_LAST_CHECKED,
   ROUND_IMPROVEMENTS,
   type ProposalId,
-} from "./lib/proposals";
-import networkSnapshot from "./data/network-snapshot.json";
+} from "../lib/proposals";
+import networkSnapshot from "../data/network-snapshot.json";
 
 const numberFormatter = new Intl.NumberFormat("en-US");
 const rawRoundEquation = `${REFERENCE_ROUND_SECONDS}s × identities ÷ ${formatCompactCount(REFERENCE_VALIDATORS)} ÷ stacked gain`;
@@ -135,6 +141,12 @@ const CONTROL_HELP_ITEMS: readonly ControlHelpDefinition[] = [
   ),
 ];
 
+const EXPLORER_SECTIONS = [
+  { href: "#methodology", label: "Model" },
+  { href: "#pathways", label: "Research" },
+  { href: "#decoupling", label: "Decoupling" },
+];
+
 const CONTROL_HELP_BY_ID = new Map(
   CONTROL_HELP_ITEMS.map((item) => [item.id, item]),
 );
@@ -149,10 +161,6 @@ function formatObservedAt(value: string) {
     hour12: false,
     timeZone: "UTC",
   }).format(new Date(value));
-}
-
-function ExternalArrow() {
-  return <span aria-hidden="true">↗</span>;
 }
 
 function formatGain(value: number) {
@@ -832,7 +840,7 @@ function ProposalTrackerSection({
   );
 }
 
-export default function Home() {
+export function FinalityExplorer() {
   const network = networkSnapshot;
   const [scenarioValidators, setScenarioValidators] = useState(128_000);
   const [enabledImprovementIds, setEnabledImprovementIds] = useState<
@@ -1231,43 +1239,13 @@ export default function Home() {
 
   return (
     <main>
-      <aside className="wip-banner" aria-label="Work in progress notice">
-        <div>
-          <strong>Work in progress</strong>
-          <span>
-            This research preview is under active development. {" "}
-            <a
-              aria-label="Share feedback on GitHub (opens in a new tab)"
-              href="https://github.com/ethereum/finality-watch/issues/new/choose"
-              rel="noreferrer"
-              target="_blank"
-            >
-              Share feedback <ExternalArrow />
-            </a>
-          </span>
-        </div>
-      </aside>
-
-      <header className="site-header" id="top">
-        <a className="brand" href="#top" aria-label="finality.watch home">
-          <span className="brand-mark" aria-hidden="true">
-            <i />
-            <i />
-            <i />
-          </span>
-          finality<span>.watch</span>
-        </a>
-        <nav aria-label="Primary navigation">
-          <a href="#methodology">Model</a>
-          <a href="#pathways">Research</a>
-          <a href="#decoupling">Decoupling</a>
-        </nav>
-      </header>
+      <WipBanner />
+      <SiteHeader current="bls-dc" sections={EXPLORER_SECTIONS} />
 
       <section className="model-section model-first" id="model" aria-labelledby="model-title">
         <div className="model-heading model-heading-first">
           <div>
-            <p className="section-kicker">Ethereum consensus model</p>
+            <p className="section-kicker">BLS decoupled consensus</p>
             <h1 id="model-title">Finality explorer</h1>
             <div
               aria-label="Explorer view"
@@ -2062,36 +2040,7 @@ export default function Home() {
         </p>
       </section>
 
-      <footer>
-        <a className="brand footer-brand" href="#top">
-          <span className="brand-mark" aria-hidden="true">
-            <i />
-            <i />
-            <i />
-          </span>
-          finality<span>.watch</span>
-        </a>
-        <p>Exploring the path to faster Ethereum finality.</p>
-        <div className="footer-links">
-          <a
-            aria-label="Share feedback on GitHub (opens in a new tab)"
-            href="https://github.com/ethereum/finality-watch/issues/new/choose"
-            rel="noreferrer"
-            target="_blank"
-          >
-            Share feedback <ExternalArrow />
-          </a>
-          <a
-            aria-label="View finality.watch source on GitHub (opens in a new tab)"
-            href="https://github.com/ethereum/finality-watch"
-            rel="noreferrer"
-            target="_blank"
-          >
-            View source <ExternalArrow />
-          </a>
-          <a href="#top">Back to top ↑</a>
-        </div>
-      </footer>
+      <SiteFooter tagline="Exploring the path to faster Ethereum finality." />
     </main>
   );
 }
